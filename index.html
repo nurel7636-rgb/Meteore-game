@@ -1,0 +1,241 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Метеориты</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #080d1c;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  overflow: hidden;
+}
+
+h1 {
+  color: #38bdf8;
+  margin: 15px;
+}
+
+#score {
+  font-size: 24px;
+  margin: 10px;
+}
+
+#level {
+  color: #facc15;
+  font-size: 18px;
+  margin-bottom: 10px;
+}
+
+canvas {
+  display: block;
+  margin: auto;
+  background: #111a30;
+  border: 2px solid #38bdf8;
+  border-radius: 12px;
+  touch-action: none;
+}
+
+button {
+  margin: 15px;
+  padding: 14px 30px;
+  border: none;
+  border-radius: 12px;
+  background: #38bdf8;
+  color: #07111f;
+  font-size: 18px;
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<h1>☄️ Метеориты</h1>
+
+<div id="score">Очки: 0</div>
+<div id="level">Скорость: 1x</div>
+
+<canvas id="game" width="350" height="500"></canvas>
+
+<button onclick="restart()">ИГРАТЬ СНОВА</button>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let player;
+let meteors;
+let score;
+let gameOver;
+let frame;
+let animationId;
+
+function restart() {
+  cancelAnimationFrame(animationId);
+
+  player = {
+    x: 155,
+    y: 440,
+    size: 35
+  };
+
+  meteors = [];
+  score = 0;
+  gameOver = false;
+  frame = 0;
+
+  document.getElementById("score").textContent =
+    "Очки: 0";
+
+  document.getElementById("level").textContent =
+    "Скорость: 1x";
+
+  loop();
+}
+
+function movePlayer(event) {
+  if (gameOver) return;
+
+  const rect = canvas.getBoundingClientRect();
+
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+
+  let x = (event.clientX - rect.left) * scaleX;
+  let y = (event.clientY - rect.top) * scaleY;
+
+  player.x = x - player.size / 2;
+  player.y = y - player.size / 2;
+
+  player.x = Math.max(
+    0,
+    Math.min(canvas.width - player.size, player.x)
+  );
+
+  player.y = Math.max(
+    0,
+    Math.min(canvas.height - player.size, player.y)
+  );
+}
+
+canvas.addEventListener("pointermove", movePlayer);
+canvas.addEventListener("pointerdown", movePlayer);
+
+function loop() {
+  if (gameOver) {
+    ctx.fillStyle = "white";
+    ctx.font = "28px Arial";
+    ctx.textAlign = "center";
+
+    ctx.fillText(
+      "ИГРА ОКОНЧЕНА",
+      canvas.width / 2,
+      canvas.height / 2
+    );
+
+    ctx.font = "22px Arial";
+
+    ctx.fillText(
+      "Очки: " + score,
+      canvas.width / 2,
+      canvas.height / 2 + 40
+    );
+
+    return;
+  }
+
+  frame++;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Скорость растёт каждые 10 очков
+  let difficulty = 1 + Math.floor(score / 10) * 0.25;
+
+  document.getElementById("level").textContent =
+    "Скорость: " + difficulty.toFixed(1) + "x";
+
+  // Игрок
+  ctx.fillStyle = "#38bdf8";
+
+  ctx.fillRect(
+    player.x,
+    player.y,
+    player.size,
+    player.size
+  );
+
+  // Метеориты появляются чаще
+  let spawnRate = Math.max(
+    8,
+    35 - Math.floor(score / 3)
+  );
+
+  if (frame % spawnRate === 0) {
+    meteors.push({
+      x: Math.random() * (canvas.width - 30) + 15,
+      y: -30,
+      size: 25 + Math.random() * 20,
+      speed: (3 + Math.random() * 3) * difficulty
+    });
+  }
+
+  // Движение метеоритов
+  for (let i = meteors.length - 1; i >= 0; i--) {
+    let m = meteors[i];
+
+    m.y += m.speed;
+
+    ctx.fillStyle = "#ef4444";
+
+    ctx.beginPath();
+
+    ctx.arc(
+      m.x,
+      m.y,
+      m.size / 2,
+      0,
+      Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // Проверка столкновения
+    if (
+      player.x < m.x + m.size / 2 &&
+      player.x + player.size > m.x - m.size / 2 &&
+      player.y < m.y + m.size / 2 &&
+      player.y + player.size > m.y - m.size / 2
+    ) {
+      gameOver = true;
+    }
+
+    // Очки за уклонение
+    if (m.y > canvas.height + 30) {
+      meteors.splice(i, 1);
+
+      score++;
+
+      document.getElementById("score").textContent =
+        "Очки: " + score;
+    }
+  }
+
+  animationId = requestAnimationFrame(loop);
+}
+
+restart();
+</script>
+
+</body>
+</html>
